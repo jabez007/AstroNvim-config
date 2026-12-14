@@ -3,6 +3,10 @@ return {
   {
     "folke/sidekick.nvim",
     cmd = "Sidekick",
+    config = function(_, opts)
+      require("sidekick").setup(opts)
+      if vim.fn.executable "herdr" == 1 then require("sidekick_herdr").setup() end
+    end,
     opts = {
       -- CLI assistants work independently of Copilot's next edit suggestions.
       nes = { enabled = false },

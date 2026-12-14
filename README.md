@@ -347,18 +347,40 @@ Inside the assistant terminal, `Ctrl+p` opens the prompt menu. Press `Ctrl+q`
 to enter terminal normal mode, then `q` to hide the terminal. Use `Space aa`
 from a code window to show it again.
 
-When tmux is installed, Sidekick uses it to keep CLI sessions alive after Neovim
-exits. Without tmux, it uses an ordinary Neovim terminal, whose process ends
-when Neovim exits. File watching and `autoread` refresh buffers when the
-assistant changes files on disk. Unsaved buffers still need manual reconciliation.
+File watching and `autoread` refresh buffers when the assistant changes files
+on disk. Unsaved buffers still need manual reconciliation.
+
+### Keep an assistant running after Neovim exits
+
+Sidekick prefers [Herdr](https://herdr.dev/tui/docs/persistence-remote/) even
+when you start Neovim inside tmux. The local adapter requires
+`herdr terminal attach` and was tested with Herdr 0.9.5 on Linux. If the
+command is unavailable, Sidekick uses tmux when installed. Without either,
+the assistant runs in a Neovim terminal and exits with Neovim.
+
+When you start an assistant, the adapter creates a Herdr workspace with a
+pane named `sidekick:<tool>`. Inside Herdr, it uses the current server.
+Elsewhere, including inside tmux, it starts a dedicated server named
+`nvim-sidekick` on first use. The assistant opens in the usual Neovim
+split in both cases. While Herdr is active, the picker omits tmux and Zellij
+sessions. Existing tmux sessions stay in tmux.
+
+Press `Space ad` to detach. Reopen Neovim in the same environment and press
+`Space as` to pick the running session. Keep the pane label so Sidekick can
+find it again. Quit the assistant itself to end the session.
 
 ### Check the integration
 
 Run `:Lazy` and confirm that `sidekick.nvim` is installed. Then run
 `:Sidekick cli select` or press `Space as` to check tool detection.
 
-Run `:checkhealth sidekick` to inspect CLI and tmux checks. Sidekick currently
-reports a missing Copilot LSP server even when next edit suggestions are disabled.
+After opening Sidekick, run `:lua vim.print(require("sidekick.config").cli.mux)`
+to check the multiplexer. If `enabled` is false, Sidekick uses a Neovim
+terminal regardless of the backend name.
+
+Run `:checkhealth sidekick` to inspect CLI and tmux checks. It does not check
+the local Herdr adapter. Sidekick currently reports a missing Copilot LSP server
+even when next edit suggestions are disabled.
 That Copilot check does not prevent the CLI integration from working.
 Warnings about uninstalled assistants refer to optional tools.
 
@@ -394,7 +416,8 @@ so its updated plugin snapshot takes effect.
 `lua/community.lua` imports language packs and the render-markdown spec before
 the specs in `lua/plugins/`.
 Sidekick's options, shortcuts, and Snacks integration live in
-`lua/plugins/sidekick.lua`. Package-info's shortcuts and which-key group live in
+`lua/plugins/sidekick.lua`. The Herdr adapter lives in `lua/sidekick_herdr.lua`.
+Package-info's shortcuts and which-key group live in
 `lua/plugins/package-info.lua`, with setup inherited from the TypeScript pack.
 Render-markdown's options and the Markdown wrap autocommand live in
 `lua/plugins/render-markdown.lua`.
